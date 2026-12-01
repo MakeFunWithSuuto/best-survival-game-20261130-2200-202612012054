@@ -1,5 +1,6 @@
 [
-  { "name": "1-start.jpg", "query": "?shot=start&seed=1" },
-  { "name": "2-play.jpg", "query": "?shot=play&seed=1" },
-  { "name": "3-end.jpg", "query": "?shot=end&seed=1" }
+  { "name": "1-night-siege.jpg", "query": "?shot=night-siege&seed=42" },
+  { "name": "2-day-gather.jpg", "query": "?shot=day-gather&seed=42" },
+  { "name": "3-dusk-craft.jpg", "query": "?shot=dusk-craft&seed=42" },
+  { "name": "4-storm-warden.jpg", "query": "?shot=storm-warden&seed=42" }
 ]

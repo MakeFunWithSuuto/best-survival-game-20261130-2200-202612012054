@@ -1,61 +1,90 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
+// Central tuning parameters and visual palette for Cinderward.
+// Keeping simulation constants externalized allows fast, consistent iteration.
 
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
+export const GAME_TITLE = 'CINDERWARD';
+export const GAME_SUBTITLE = 'Hearth & Frost Wilderness Survival';
 
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
 export const STEP = 1 / 60;
+export const VIEW_WIDTH = 1280;
+export const VIEW_HEIGHT = 720;
 
-export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
+export const WORLD = {
+  cols: 72,
+  rows: 72,
+  tileSize: 48,
+  get width() {
+    return this.cols * this.tileSize;
+  },
+  get height() {
+    return this.rows * this.tileSize;
+  },
 };
 
-export const LIVES = 3;
-
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
+export const DAY_CYCLE = {
+  dayLength: 160, // seconds per full day-night cycle
+  dawnStart: 0.0,
+  dayStart: 0.12,
+  duskStart: 0.56,
+  nightStart: 0.70,
+  victoryDay: 5,
 };
 
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
+export const PLAYER_CFG = {
+  radius: 15,
+  speed: 205,
+  sprintMult: 1.34,
+  dodgeSpeed: 440,
+  dodgeDuration: 0.24,
+  dodgeCooldown: 0.75,
+  dodgeStamina: 24,
+  maxHealth: 100,
+  maxHunger: 100,
+  maxWarmth: 100,
+  maxStamina: 100,
+  hungerDrainPerSec: 0.55,
+  staminaRegenPerSec: 26,
+  meleeReach: 64,
+  gatherReach: 72,
+  interactReach: 88,
+  buildReach: 165,
+  pickupRadius: 72,
+  invulnDuration: 0.55,
 };
 
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
+export const CAMERA_CFG = {
+  smooth: 7.5,
+  leadDistance: 68,
+  shakeDecay: 14,
+};
 
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
+export const BIOMES = {
+  PINE_GLADE: 'pine_glade',
+  BASALT_RIDGE: 'basalt_ridge',
+  WHISPERING_BOG: 'whispering_bog',
+  FROST_SHORE: 'frost_shore',
+  WATER: 'water',
+};
+
+export const WEATHER = {
+  CLEAR: 'clear',
+  MIST: 'mist',
+  SNOWFALL: 'snowfall',
+  BLOOD_GALE: 'blood_gale',
+};
 
 export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
+  ink: '#13161b',
+  panelBg: 'rgba(18, 21, 27, 0.88)',
+  panelBgSolid: '#161a22',
+  panelBorder: '#b89456',
+  panelBorderDim: 'rgba(184, 148, 86, 0.36)',
+  parchment: '#f1e7d2',
+  parchmentMuted: '#c5b89e',
+  amber: '#f5a63b',
+  ember: '#ff6e30',
+  crimson: '#d94848',
+  frost: '#74c7ec',
+  jade: '#5ec985',
+  violet: '#a389f4',
+  shadow: 'rgba(7, 10, 16, 0.42)',
 };
-
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';

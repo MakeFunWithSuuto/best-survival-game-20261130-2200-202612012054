@@ -1,53 +1,97 @@
-// Keyboard and pointer input. Held keys give a steering direction; one-shot presses (start or
-// restart, pause) are queued as bit flags and taken once by the loop, so a press between two
-// frames is never lost and never counted twice.
+// Responsive keyboard and mouse input handler mapped cleanly to logical 1280x720 view.
 
-export const ACTION_CONFIRM = 1;
-export const ACTION_PAUSE = 2;
+import { VIEW_HEIGHT, VIEW_WIDTH } from './config.js';
 
-const LEFT = new Set(['ArrowLeft', 'KeyA']);
-const RIGHT = new Set(['ArrowRight', 'KeyD']);
-const CONFIRM = new Set(['Space', 'Enter']);
-const PAUSE = new Set(['KeyP', 'Escape']);
+export function createInputHandler(canvas, callbacks) {
+  const keys = new Set();
+  const state = {
+    mouseX: VIEW_WIDTH * 0.62,
+    mouseY: VIEW_HEIGHT * 0.45,
+    mouseDown: false,
+    keys,
+  };
 
-export function createInput(target) {
-  let left = false;
-  let right = false;
-  let actions = 0;
+  function toLogical(event) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = VIEW_WIDTH / (rect.width || VIEW_WIDTH);
+    const scaleY = VIEW_HEIGHT / (rect.height || VIEW_HEIGHT);
+    state.mouseX = Math.max(0, Math.min(VIEW_WIDTH, (event.clientX - rect.left) * scaleX));
+    state.mouseY = Math.max(0, Math.min(VIEW_HEIGHT, (event.clientY - rect.top) * scaleY));
+  }
 
-  window.addEventListener('keydown', (event) => {
-    if (LEFT.has(event.code)) left = true;
-    else if (RIGHT.has(event.code)) right = true;
-    else if (CONFIRM.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_CONFIRM;
-    } else if (PAUSE.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_PAUSE;
-    } else return;
-    event.preventDefault();
-  });
-  window.addEventListener('keyup', (event) => {
-    if (LEFT.has(event.code)) left = false;
-    else if (RIGHT.has(event.code)) right = false;
-  });
-  // A key released while the tab is hidden never sends keyup: let go of everything on blur.
-  window.addEventListener('blur', () => {
-    left = false;
-    right = false;
-  });
-  target.addEventListener('pointerdown', () => {
-    actions |= ACTION_CONFIRM;
-  });
+  function onKeyDown(e) {
+    const code = e.code;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+      e.preventDefault();
+    }
+    const repeat = keys.has(code);
+    keys.add(code);
+    if (!repeat && callbacks.onKeyPress) {
+      callbacks.onKeyPress(code);
+    }
+  }
+
+  function onKeyUp(e) {
+    keys.delete(e.code);
+  }
+
+  function onMouseMove(e) {
+    toLogical(e);
+  }
+
+  function onMouseDown(e) {
+    toLogical(e);
+    if (e.button === 0) {
+      state.mouseDown = true;
+      if (callbacks.onPrimaryDown) callbacks.onPrimaryDown(state.mouseX, state.mouseY);
+    } else if (e.button === 2) {
+      if (callbacks.onSecondaryDown) callbacks.onSecondaryDown(state.mouseX, state.mouseY);
+    }
+  }
+
+  function onMouseUp(e) {
+    if (e.button === 0) state.mouseDown = false;
+  }
+
+  function onWheel(e) {
+    if (callbacks.onWheel) callbacks.onWheel(Math.sign(e.deltaY));
+  }
+
+  function onContextMenu(e) {
+    e.preventDefault();
+  }
+
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('mousedown', onMouseDown);
+  window.addEventListener('mouseup', onMouseUp);
+  canvas.addEventListener('wheel', onWheel, { passive: true });
+  canvas.addEventListener('contextmenu', onContextMenu);
 
   return {
-    /** -1 for left, 1 for right, 0 for neither or both. */
-    direction() {
-      return (right ? 1 : 0) - (left ? 1 : 0);
+    state,
+    getMoveVector() {
+      let x = 0;
+      let y = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) y -= 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) y += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) x += 1;
+      return {
+        x,
+        y,
+        sprint: keys.has('ShiftLeft') || keys.has('ShiftRight'),
+      };
     },
-    /** The one-shot presses since the last call, as ACTION_* flags. */
-    takeActions() {
-      const taken = actions;
-      actions = 0;
-      return taken;
+    destroy() {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      canvas.removeEventListener('mousemove', onMouseMove);
+      canvas.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('mouseup', onMouseUp);
+      canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('contextmenu', onContextMenu);
     },
   };
 }
